@@ -91,6 +91,7 @@ export function getSettings() {
     delete out.brand;
     save('settings', out);
   }
+  for (const [k,e] of Object.entries({piapiKey:"PIAPI_API_KEY",kieKey:"KIE_API_KEY",openrouterKey:"OPENROUTER_API_KEY"})) if(process.env[e]) out[k]=process.env[e];
   return out;
 }
 
@@ -101,12 +102,13 @@ export function activeBrand() {
 }
 
 export function updateSettings(patch) {
-  const next = { ...getSettings(), ...patch };
+  const next = { ...DEFAULT_SETTINGS, ...load("settings", {}), ...patch };
+  for (const [k,e] of Object.entries({piapiKey:"PIAPI_API_KEY",kieKey:"KIE_API_KEY",openrouterKey:"OPENROUTER_API_KEY"})) if(process.env[e]) delete next[k];
   save('settings', next);
   return next;
 }
 
 export function maskKey(k) {
   if (!k) return '';
-  return k.length <= 8 ? '••••' : `${k.slice(0, 4)}••••${k.slice(-4)}`;
+  return '••••••••';
 }

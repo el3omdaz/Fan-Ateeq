@@ -129,9 +129,12 @@ export default function Studio({ category, preset }) {
     }
   };
 
+  const previewOptions = (mode?.fields||[]).find(f=>f.key==='resolution')?.options||[];
+  const previewRes=previewOptions.map(o=>typeof o==='object'?o.value:o).filter(v=>Number.parseInt(v)>=360&&Number.parseInt(v)<=2160).sort((a,b)=>parseInt(a)-parseInt(b));
   const submit = async () => {
     const miss = missingRequired(mode, values);
     if (miss.length) return toast(`أكمل الحقول المطلوبة: ${miss.map((f) => f.label).join('، ')}`, 'err');
+    if(category==='video' && !confirm(`إرسال ${count} طلب فيديو مدفوع؟ التكلفة التقديرية: ${route?.options?.find(o=>o.provider===route.chosen)?.usd!=null?'$'+(route.options.find(o=>o.provider===route.chosen).usd*count).toFixed(3):'غير متاحة'}`))return;
     setBusy(true);
     try {
       for (let i = 0; i < count; i++) {
@@ -198,6 +201,7 @@ export default function Studio({ category, preset }) {
               )}
               {mode.note && <div className="faint">ℹ️ {mode.note}</div>}
               <RefDrop fam={fam} mode={mode} values={values} onApply={(m, next) => applyTo(fam, m, m.id === mode.id ? next : { prompt: values.prompt, ...next })} />
+              {category==='video'&&<div className="card stack"><b>معاينة اقتصادية</b><button className="btn" disabled={!previewRes.length} onClick={()=>setValues(v=>({...v,resolution:previewRes[0]}))}>اختيار أقل دقة مدعومة {previewRes[0]||''}</button><small>{previewRes.length?'راجع السعر قبل التوليد، ثم اعتمد الفيديو من عارض النتائج لرفع دقته.':'هذا الوضع لا يعرض خيار دقة منخفضة.'}</small><small>Muse Video (Meta): غير متاح حتى توثيق مزود API.</small></div>}
               <DynamicForm
                 mode={mode}
                 values={values}

@@ -1,3 +1,5 @@
+import { auth } from './auth.js';
+import { creativeRoutes } from './creative.js';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,6 +32,7 @@ const PORT = Number(process.argv.find((a) => a.startsWith('--port='))?.slice(7))
 
 const app = express();
 app.use(express.json({ limit: '90mb' }));
+auth(app);
 
 // غلاف للمعالجات غير المتزامنة: أي خطأ يرجع JSON واضح
 const h = (fn) => (req, res) =>
@@ -41,6 +44,7 @@ const h = (fn) => (req, res) =>
 // sandbox: التطبيق يعمل على مزوّدين وهميين (npm run sandbox) — تُظهر الواجهة شريطاً واضحاً بذلك
 app.get('/api/version', (req, res) => res.json({ version: APP_VERSION, sandbox: process.env.STUDIO_SANDBOX === '1' }));
 
+creativeRoutes(app,h);
 // ---------- الإعدادات ----------
 app.get('/api/settings', (req, res) => {
   const s = getSettings();
@@ -50,7 +54,7 @@ app.get('/api/settings', (req, res) => {
 app.put('/api/settings', (req, res) => {
   const allowed = ['piapiKey', 'openrouterKey', 'chatModel', 'freeMode', 'freeChatModel', 'roles', 'serviceMode', 'monthlyBudget', 'rehostImages', 'kieKey', 'providerMode', 'chatProvider'];
   const patch = {};
-  for (const k of allowed) if (req.body[k] !== undefined) patch[k] = req.body[k];
+  for (const k of allowed) if (req.body[k] !== undefined && !({piapiKey:process.env.PIAPI_API_KEY,kieKey:process.env.KIE_API_KEY,openrouterKey:process.env.OPENROUTER_API_KEY}[k])) patch[k] = req.body[k];
   // مفتاح جديد قد يكون لخطة تسمح بالرفع، أو برصيد جديد
   if (patch.piapiKey !== undefined) {
     patch.uploadBlocked = false;
@@ -140,7 +144,7 @@ app.put('/api/library/:id', (req, res) => {
   const it = getItem(req.params.id);
   if (!it) return res.status(404).json({ error: 'غير موجود' });
   const patch = {};
-  for (const k of ['favorite', 'title', 'tags']) if (req.body[k] !== undefined) patch[k] = req.body[k];
+  for (const k of ['favorite', 'title', 'tags']) if (req.body[k] !== undefined && !({piapiKey:process.env.PIAPI_API_KEY,kieKey:process.env.KIE_API_KEY,openrouterKey:process.env.OPENROUTER_API_KEY}[k])) patch[k] = req.body[k];
   res.json(upsertItem({ id: it.id, ...patch }));
 });
 
@@ -173,8 +177,8 @@ app.use('/api/productions', directorRouter(h));
 app.use('/api/sites', sitesRouter(h));
 
 // ---------- الملفات ----------
-app.use('/media', express.static(MEDIA_DIR, { maxAge: '7d' }));
-app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '7d' }));
+app.use('/media', express.static(MEDIA_DIR, { maxAge: 0, setHeaders: res => res.setHeader('Cache-Control','private, no-store') }));
+app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: 0, setHeaders: res => res.setHeader('Cache-Control','private, no-store') }));
 if (fs.existsSync(DIST)) {
   app.use(express.static(DIST));
   app.get(/^\/(?!api|media|uploads).*/, (req, res) => res.sendFile(path.join(DIST, 'index.html')));

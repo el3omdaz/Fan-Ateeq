@@ -1,3 +1,4 @@
+import Collections from './pages/Collections.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useStore } from './store.jsx';
 import appVersion from '../../version.json';
@@ -30,6 +31,7 @@ const NAV = [
   { id: 'series', ico: '🎞️', label: 'استوديو المسلسلات' },
   { id: 'montage', ico: '✂️', label: 'المونتاج' },
   { id: 'sites', ico: '🌐', label: 'بناء المواقع' },
+  { id: 'collections', ico: '📁', label: 'مكتباتي' },
   { id: 'library', ico: '📚', label: 'المكتبة' },
   { sep: true },
   { id: 'brands', ico: '🏷️', label: 'العلامات التجارية' },
@@ -166,6 +168,7 @@ export default function App() {
           {page === 'director' && <Director preset={preset} />}
           {page === 'sites' && <Sites preset={preset} />}
         </Suspense>
+        {page === 'collections' && <Collections />}
         {page === 'library' && <Library />}
         {page === 'brands' && <Brands />}
         {page === 'costs' && <Costs />}

@@ -162,6 +162,8 @@ const PROVIDER_NAME = { kie: 'kie.ai', piapi: 'PiAPI' };
 export function Viewer() {
   const { viewing, setViewing, library, loadLibrary, toast } = useStore();
   const [idx, setIdx] = useState(0);
+  const [height,setHeight]=useState(1080);
+  const [working,setWorking]=useState(false);
   const item = viewing ? library.find((i) => i.id === viewing.id) || viewing : null;
   useEffect(() => setIdx(0), [viewing?.id]);
   if (!item) return null;
@@ -246,6 +248,8 @@ export function Viewer() {
           )}
           {out && (
             <div className="stack" style={{ gap: 8 }}>
+              {['image','video'].includes(out.type)&&<button className="btn" onClick={async()=>{try{const cs=await api.get('/api/collections');const name=prompt('اسم المكتبة (موجودة أو جديدة)',cs[0]?.name||'');if(!name?.trim())return;const c=cs.find(x=>x.name===name.trim())||await api.post('/api/collections',{name});await api.put('/api/collections/'+c.id,{output:out,title:item.title||item.prompt||item.modelName});toast('تم الحفظ','ok')}catch(e){toast(e.message,'err')}}}>📁 حفظ في مكتباتي</button>}
+              {out.type==='video'&&<div className="stack"><label>اعتماد الفيديو ورفع دقة النسخة الأصلية (بدون إعادة توليد)</label><select className="select" value={height} onChange={e=>setHeight(+e.target.value)}>{[720,1080,1440,2160].map(h=><option key={h} value={h}>{h}p</option>)}</select><button className="btn" disabled={working} onClick={async()=>{setWorking(true);try{await api.post('/api/upscale',{id:item.id,index:idx,height});toast('بدأ رفع الدقة — النتيجة في المكتبة','ok');loadLibrary();close()}catch(e){toast(e.message,'err')}finally{setWorking(false)}}}>اعتماد ورفع الدقة</button><small>تكبير تقليدي دون رسوم API؛ لا يستعيد التفاصيل المفقودة.</small></div>}
               <a className="btn primary" href={mediaSrc(out)} download target="_blank" rel="noreferrer">⬇ تنزيل</a>
               {out.type === 'image' && (
                 <>
@@ -330,8 +334,11 @@ export function FileInput({ accept = 'image', multiple, value, onChange, max = 1
   // ملفاتي المرفوعة سابقاً (محفوظة على الجهاز)
   const [pickTab, setPickTab] = useState('library');
   const [uploads, setUploads] = useState([]);
+  const [collections,setCollections]=useState([]);
+  const [collectionId,setCollectionId]=useState('');
   const openPicker = () => {
     setPicking(true);
+    api.get("/api/collections").then(setCollections).catch(()=>{});
     api.get('/api/uploads').then((u) => setUploads(u.filter((x) => x.type === accept))).catch(() => {});
   };
 
@@ -387,10 +394,11 @@ export function FileInput({ accept = 'image', multiple, value, onChange, max = 1
       )}
       {picking && (
         <Modal title="اختر ملفاً" onClose={() => setPicking(false)}>
-          <div className="tabs" style={{ marginBottom: 12 }}>
+          <div className="tabs" style={{ marginBottom: 12 }}><button type="button" className="tab" onClick={()=>setPickTab("collections")}>📁 مكتباتي</button>
             <button type="button" className={`tab ${pickTab === 'library' ? 'active' : ''}`} onClick={() => setPickTab('library')}>📚 نتائج المكتبة ({candidates.length})</button>
             <button type="button" className={`tab ${pickTab === 'uploads' ? 'active' : ''}`} onClick={() => setPickTab('uploads')}>📎 ملفاتي المرفوعة ({uploads.length})</button>
           </div>
+          {pickTab==='collections'&&<><select className="select" value={collectionId} onChange={e=>setCollectionId(e.target.value)}><option value="">اختر مكتبة</option>{collections.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><div className="gallery">{(collections.find(c=>c.id===collectionId)?.assets||[]).filter(a=>a.type===accept).map(a=><button type="button" className="tile" key={a.id} onClick={()=>pick(a)}><MediaPreview output={a}/>{a.title}</button>)}</div></>}
           {pickTab === 'library' && !candidates.length && <div className="empty">لا توجد نتائج من هذا النوع بعد</div>}
           {pickTab === 'uploads' && !uploads.length && <div className="empty">لم ترفع ملفات من هذا النوع بعد</div>}
           <div className="gallery" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))' }}>
