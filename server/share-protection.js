@@ -20,7 +20,18 @@ let running=0;
 function pump(){while(running<2&&queue.length){running++;const job=queue.shift();job().finally(()=>{running--;pump();});}}
 const watermark=new URL('./catalog-watermark.png',import.meta.url);
 import {fileURLToPath} from 'node:url';
-function render(file,type,tmp){return new Promise((resolve,reject)=>{
+function renderImage(file,tmp){return new Promise((resolve,reject)=>{
+ const filter="[0:v]scale=640:640:force_original_aspect_ratio=decrease[base];[1:v]scale=160:-1[wm];[base][wm]overlay=x=(W-w)/2:y=H-h-4:eof_action=repeat[out]";
+ const args=['-nostdin','-hide_banner','-loglevel','warning','-i',file,'-i',fileURLToPath(watermark),'-filter_complex_threads','1','-filter_complex',filter,'-map','[out]','-frames:v','1','-c:v','mjpeg','-q:v','5','-f','image2pipe','pipe:1'];
+ const child=spawn(ffmpegBinary(),args,{stdio:['ignore','pipe','pipe']});
+ let stderr='',chunks=[],size=0;
+ child.stdout.on('data',b=>{size+=b.length;if(size>8*1024*1024)child.kill('SIGKILL');else chunks.push(b);});
+ child.stderr.on('data',b=>{stderr=(stderr+b).slice(-4000);});
+ const timer=setTimeout(()=>child.kill('SIGKILL'),30000);
+ child.once('error',e=>{clearTimeout(timer);reject(e);});
+ child.once('close',(code,signal)=>{clearTimeout(timer);try{const buf=Buffer.concat(chunks);if(code!==0||buf.length<4||buf[0]!==255||buf[1]!==216||buf.at(-2)!==255||buf.at(-1)!==217)throw Error(`Image preview exit=${code} signal=${signal} bytes=${size}: ${stderr}`);fs.writeFileSync(tmp,buf,{flag:'wx'});resolve();}catch(e){reject(e);}});
+});}
+function render(file,type,tmp){if(type==='image')return renderImage(file,tmp);return new Promise((resolve,reject)=>{
  const visual=type!=='audio';
  const filter="[0:v]scale=w='min(640,iw)':h='min(640,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2[base];[1:v][base]scale2ref=w=main_w*0.75:h=ow/7.89[wm][bg];[bg][wm]overlay=(W-w)/2:H-h-4[out]";
  const args=visual?['-i',file,'-i',fileURLToPath(watermark),'-filter_complex_threads','1','-filter_complex',filter,'-map','[out]',...(type==='image'?['-frames:v','1','-q:v','5','-update','1']:['-map','0:a?','-t','30','-c:v','libx264','-pix_fmt','yuv420p','-preset','fast','-crf','30','-c:a','aac','-b:a','64k','-movflags','+faststart'])]:['-i',file,'-t','20','-vn','-b:a','48k'];
@@ -32,9 +43,9 @@ function render(file,type,tmp){return new Promise((resolve,reject)=>{
 });}
 export async function preview(file,type){
  if(!['image','video','audio'].includes(type))throw Error('unsupported');
- const st=fs.statSync(file),key=crypto.createHash('sha256').update(file+':'+st.mtimeMs+':'+st.size+':v2:'+type).digest('hex');
- const ext={image:'.jpg',video:'.mp4',audio:'.mp3'}[type],dest=path.join(dir,key+ext),tmp=path.join(dir,key+'.tmp'+ext);
- if(fs.existsSync(dest))return dest;if(pending.has(key))return pending.get(key);
+ const st=fs.statSync(file),key=crypto.createHash('sha256').update(file+':'+st.mtimeMs+':'+st.size+':v3:'+type).digest('hex');
+ const ext={image:'.jpg',video:'.mp4',audio:'.mp3'}[type],dest=path.join(dir,key+ext),tmp=path.join(dir,key+'.'+crypto.randomBytes(8).toString('hex')+'.tmp'+ext);
+ if(fs.existsSync(dest)&&fs.statSync(dest).size>0)return dest;if(pending.has(key))return pending.get(key);
  if(queue.length>=100)throw Error('preview queue full');
  const task=new Promise((resolve,reject)=>{queue.push(async()=>{try{await render(file,type,tmp);fs.renameSync(tmp,dest);resolve(dest);}catch(e){reject(e);}finally{fs.rmSync(tmp,{force:true});}});});
  pending.set(key,task);pump();try{return await task;}finally{pending.delete(key);}
