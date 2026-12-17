@@ -32,6 +32,7 @@ const PORT = Number(process.argv.find((a) => a.startsWith('--port='))?.slice(7))
 
 const app = express();
 app.use(express.json({ limit: '90mb' }));
+app.use((req,res,next)=>{res.setHeader('Referrer-Policy','no-referrer');next();});
 auth(app);
 
 // غلاف للمعالجات غير المتزامنة: أي خطأ يرجع JSON واضح
