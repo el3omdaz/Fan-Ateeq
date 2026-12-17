@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة التحكم | خِنَّه</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='11' fill='%23131a12' stroke='%23d8b06a' stroke-width='1.6'/%3E%3Cpath d='M16 7V4M16 4h5' stroke='%23d8b06a' stroke-width='1.6' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='4' r='2' fill='%23d8b06a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin-body">
+
+<section id="login-view" class="login-view" hidden>
+  <form id="login-form" class="login-card" novalidate>
+    <h1 class="login-title">خِنَّه <span>لوحة التحكم</span></h1>
+    <div class="field">
+      <label for="admin-pass">كلمة المرور</label>
+      <input id="admin-pass" type="password" autocomplete="current-password" required>
+    </div>
+    <button type="submit" class="btn btn-solid">دخول</button>
+    <p class="form-msg" id="login-msg" role="alert"></p>
+  </form>
+</section>
+
+<section id="dash-view" hidden>
+  <header class="admin-header">
+    <h1>لوحة تحكم خِنَّه</h1>
+    <div class="admin-header-actions">
+      <a class="btn btn-ghost" href="/">عرض المتجر</a>
+      <button class="btn btn-ghost" id="logout-btn">خروج</button>
+    </div>
+  </header>
+
+  <div class="admin-stats" id="admin-stats"></div>
+
+  <nav class="admin-tabs" aria-label="أقسام اللوحة">
+    <button class="tab-btn is-active" data-tab="orders">الطلبات</button>
+    <button class="tab-btn" data-tab="products">المنتجات</button>
+  </nav>
+
+  <section id="tab-orders" class="tab-panel">
+    <div id="orders-list" class="orders-list"></div>
+  </section>
+
+  <section id="tab-products" class="tab-panel" hidden>
+    <div id="products-list" class="admin-products"></div>
+  </section>
+</section>
+
+<script src="/js/admin.js"></script>
+</body>
+</html>

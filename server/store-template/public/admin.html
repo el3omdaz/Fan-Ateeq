@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>إدارة المتجر</title>
+  <link rel="stylesheet" href="/admin.css">
+  <script type="module" src="/admin.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div><span class="eyebrow">لوحة التحكم</span><strong id="store-name">إدارة المتجر</strong></div>
+      <div class="actions"><a class="button" href="/" target="_blank" rel="noopener">افتح المتجر ↗</a><button type="button" id="logout" hidden>خروج</button></div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="notice" id="notice" role="status" hidden></div>
+    <p id="loading" role="status">جارٍ تحميل لوحة التحكم…</p>
+    <section class="panel login" id="login-panel" hidden>
+      <h1>دخول الإدارة</h1>
+      <form id="login">
+        <label>كلمة المرور<input name="password" type="password" required autocomplete="current-password"></label>
+        <button class="primary">دخول</button>
+      </form>
+    </section>
+    <div id="dashboard" hidden>
+      <nav class="tabs" aria-label="أقسام الإدارة">
+        <button type="button" data-tab="products" aria-pressed="true">المنتجات</button>
+        <button type="button" data-tab="import" aria-pressed="false">الرفع الجماعي</button>
+        <button type="button" data-tab="offers" aria-pressed="false">العروض</button>
+        <button type="button" data-tab="pages" aria-pressed="false">الصفحات</button>
+        <button type="button" data-tab="settings" aria-pressed="false">مظهر المتجر</button>
+      </nav>
+      <section id="products-panel" aria-label="المنتجات">
+        <div class="heading"><h1>المنتجات</h1><button type="button" class="primary" id="add-product">إضافة منتج</button></div>
+        <div class="catalog" id="admin-products"></div>
+      </section>
+      <section id="import-panel" aria-label="الرفع الجماعي" hidden>
+        <div class="heading"><h1>الرفع الجماعي</h1></div>
+        <form id="import-form" class="panel">
+          <div class="upload-actions">
+            <label class="picker">اختر صورًا<input type="file" name="files" accept="image/jpeg,image/png,image/webp" multiple></label>
+            <label class="picker">اختر مجلدًا<input type="file" name="folder" accept="image/jpeg,image/png,image/webp" webkitdirectory multiple></label>
+          </div>
+          <p class="hint" id="selection" role="status">يدعم JPG وPNG وWebP. يُستخدم اسم الملف كاسم مبدئي للمنتج.</p>
+          <label>القسم<input name="category" placeholder="مثال: نسائي" maxlength="80" list="category-list" required></label>
+          <fieldset>
+            <legend>صور المنتجات</legend>
+            <label class="option"><input type="radio" name="imageMode" value="original" checked> استخدام صورك كما هي</label>
+            <label class="option"><input type="radio" name="imageMode" value="ai" id="bulk-image"> إنشاء صور بديلة للمراجعة</label>
+          </fieldset>
+          <label class="option"><input type="checkbox" name="copy" id="bulk-copy"> كتابة وصف تسويقي لكل منتج</label>
+          <label class="option"><input type="checkbox" name="published"> نشر المنتجات بعد الاستيراد</label>
+          <p class="hint" id="ai-info">كل منتج يبدأ بصورته الأصلية. تقدر تعتمد البديل من محرر المنتج.</p>
+          <button class="primary" id="import-submit">استورد المنتجات</button>
+        </form>
+        <div id="import-status" class="tasks" aria-live="polite"></div>
+      </section>
+      <section id="offers-panel" aria-label="العروض" hidden>
+        <div class="heading"><h1>العروض الخاصة</h1><button type="button" id="add-offer" class="primary">إضافة عرض</button></div>
+        <div id="admin-offers" class="catalog"></div>
+      </section>
+      <section id="pages-panel" aria-label="الصفحات" hidden>
+        <div class="heading"><h1>أزرار القائمة</h1><button type="button" id="add-menu">+ إضافة رابط للقائمة</button></div>
+        <div id="admin-menu" class="catalog"></div>
+        <div class="heading"><h1>الصفحات</h1><button type="button" id="add-page" class="primary">+ إضافة صفحة</button></div>
+        <div id="category-pages" class="actions"></div>
+        <div id="admin-pages" class="catalog"></div>
+      </section>
+      <section id="settings-panel" aria-label="مظهر المتجر" hidden>
+        <div class="heading"><h1>مظهر المتجر</h1></div>
+        <p id="settings-access" class="hint policy-message" hidden></p>
+        <form class="panel grid-form" id="settings">
+          <label>اسم المتجر<input name="name" required maxlength="100"></label>
+          <label>العملة<input name="currency" maxlength="12" placeholder="د.ك"></label>
+          <label>عنوان الواجهة<input name="headline" maxlength="160"></label>
+          <label>العبارة المساندة<input name="tagline" maxlength="280"></label>
+          <label>زر الواجهة<input name="cta" maxlength="80"></label>
+          <div id="hero-destination" class="span"></div>
+          <label>موضع الشعار<select name="logoPlacement"><option value="start">بداية القائمة</option><option value="center">وسط القائمة</option></select></label>
+          <label class="option"><input type="checkbox" name="showBrandName" checked> إظهار اسم المتجر بجانب الشعار</label>
+          <label>توزيع الواجهة<select name="style"><option value="classic">مشهد منقسم</option><option value="editorial">شبكة تحريرية</option><option value="gallery">مشهد بعرض الصفحة</option></select></label>
+          <label>لون الخلفية<input type="color" name="background"></label>
+          <label>لون التفاصيل<input type="color" name="accent"></label>
+          <label class="span">نص البانر<input name="announcement" maxlength="220"></label>
+          <details class="layout-control span">
+            <summary>الخط والمساحات وطريقة العرض</summary>
+            <div id="settings-layout" class="grid-form"></div>
+          </details>
+          <div id="settings-media" class="media-grid span"></div>
+          <div class="span"><button class="primary">احفظ المظهر</button></div>
+        </form>
+      </section>
+    </div>
+    <datalist id="category-list"></datalist>
+  </main>
+  <dialog id="product-dialog" aria-labelledby="product-heading">
+    <form id="product-form" class="grid-form">
+      <div class="heading span"><h2 id="product-heading">تحرير المنتج</h2><button type="button" data-close>إغلاق</button></div>
+      <div class="span dialog-status" id="product-status" role="status"></div>
+      <label>اسم المنتج<input name="name" required maxlength="150"></label>
+      <label>القسم<input name="category" maxlength="80" required list="category-list"></label>
+      <label>السعر<input name="price" type="number" min="0" step="0.001" inputmode="decimal"></label>
+      <label class="option"><input type="checkbox" name="published"> نشر في المتجر</label>
+      <label class="span">عبارة تسويقية قصيرة<input name="tagline" maxlength="220"></label>
+      <label class="span">وصف صفحة المنتج<textarea name="description" rows="5" maxlength="4000"></textarea></label>
+      <div id="product-media" class="media-grid span"></div>
+      <div class="actions span" id="product-ai"></div>
+      <div class="actions footer-actions span"><button class="primary">احفظ المنتج</button><button type="button" id="delete-product" class="danger">حذف المنتج</button></div>
+    </form>
+  </dialog>
+  <dialog id="offer-dialog" aria-labelledby="offer-heading">
+    <form id="offer-form" class="grid-form">
+      <div class="heading span"><h2 id="offer-heading">تحرير العرض</h2><button type="button" data-close>إغلاق</button></div>
+      <div class="span dialog-status" id="offer-status" role="status"></div>
+      <label class="span">عنوان العرض<input name="title" required maxlength="150"></label>
+      <label class="span">وصف العرض<textarea name="description" rows="3" maxlength="1200"></textarea></label>
+      <label class="span">رابط العرض (اختياري)<input name="href" maxlength="500" placeholder="/product/…"></label>
+      <label class="option span"><input type="checkbox" name="active"> إظهار العرض في المتجر</label>
+      <div id="offer-media" class="media-grid span"></div>
+      <div class="actions footer-actions span"><button class="primary">احفظ العرض</button><button type="button" id="delete-offer" class="danger">حذف العرض</button></div>
+    </form>
+  </dialog>
+  <dialog id="page-dialog" aria-labelledby="page-heading">
+    <form id="page-form" class="grid-form">
+      <div class="heading span"><h2 id="page-heading">تحرير الصفحة</h2><button type="button" data-close>إغلاق</button></div>
+      <div class="span dialog-status" id="page-status" role="status"></div>
+      <label>اسم الصفحة<input name="title" required maxlength="100" placeholder="مثال: سبورت"></label>
+      <label>نوع الصفحة<select name="kind"><option value="collection">قسم منتجات</option><option value="content">صفحة محتوى</option></select></label>
+      <label id="page-category" class="span">القسم المرتبط<input name="category" maxlength="80" list="category-list" placeholder="يُستخدم اسم الصفحة عند تركه فارغًا"></label>
+      <label class="span">عنوان الواجهة<input name="headline" maxlength="160"></label>
+      <label class="span">توزيع الصفحة<select name="layout"><option value="inherit">نفس توزيع المتجر</option><option value="classic">الصورة يسار</option><option value="editorial">الصورة يمين</option><option value="gallery">صورة عريضة</option></select></label>
+      <label class="span">نص الصفحة<textarea name="body" rows="5" maxlength="5000"></textarea></label>
+      <p id="page-access" class="hint span" hidden></p>
+      <details class="layout-control span" id="page-appearance">
+        <summary>مظهر هذه الصفحة</summary>
+        <div id="page-layout" class="grid-form"></div>
+      </details>
+      <details class="page-design span" id="page-design">
+        <summary>صمّم الصفحة وعاينها</summary>
+        <div class="design-workspace">
+          <div id="design-request">
+            <label>وش تبي في تصميم الصفحة؟<textarea id="design-instructions" rows="3" maxlength="1200" placeholder="خلّ الخلفية أفتح وحط صور المنتجات تحت العنوان"></textarea></label>
+            <div class="actions design-controls">
+              <label>عدد البدائل<input id="design-count" type="number" min="1" max="8" value="3" inputmode="numeric"></label>
+              <button type="button" class="primary" id="page-generate">ولّد بدائل</button>
+              <button type="button" id="page-revise" disabled>عدّل البديل المحدد</button>
+            </div>
+          </div>
+          <p class="hint" id="design-status" role="status"></p>
+          <div class="design-options" id="design-options" aria-label="بدائل الصفحة"></div>
+          <div class="design-preview-toolbar">
+            <div class="actions" aria-label="حجم العرض">
+              <button type="button" id="design-desktop" aria-pressed="true">كمبيوتر</button>
+              <button type="button" id="design-mobile" aria-pressed="false">جوال</button>
+            </div>
+            <div class="actions" id="design-destination"></div>
+          </div>
+          <div class="design-preview-stage" id="design-preview-stage">
+            <iframe id="design-preview" title="معاينة صفحة المتجر" sandbox="allow-scripts allow-same-origin"></iframe>
+          </div>
+        </div>
+      </details>
+      <fieldset class="span page-links">
+        <legend>روابط وأزرار داخل الصفحة</legend>
+        <div id="page-links"></div>
+        <button type="button" id="add-page-link">+ أضف رابط أو زر</button>
+      </fieldset>
+      <label class="option"><input type="checkbox" name="showInMenu"> عرض الصفحة في القائمة</label>
+      <label class="option"><input type="checkbox" name="published"> نشر الصفحة</label>
+      <div id="page-media" class="media-grid span"></div>
+      <div class="actions footer-actions span"><button class="primary" id="save-page">احفظ الصفحة</button><button type="button" id="delete-page" class="danger">حذف الصفحة</button></div>
+    </form>
+  </dialog>
+  <dialog id="menu-dialog" aria-labelledby="menu-heading">
+    <form id="menu-form" class="grid-form">
+      <div class="heading span"><h2 id="menu-heading">زر القائمة</h2><button type="button" id="close-menu">إغلاق</button></div>
+      <div class="span dialog-status" id="menu-status" role="status"></div>
+      <label class="span">اسم الزر<input name="label" required maxlength="80" placeholder="مثال: رجالي"></label>
+      <div id="menu-destination" class="span"></div>
+      <div class="actions footer-actions span">
+        <button class="primary">احفظ الرابط</button>
+        <button type="button" id="new-menu-page">أنشئ صفحة لهذا الزر</button>
+        <button type="button" id="delete-menu" class="danger">إزالة من القائمة</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

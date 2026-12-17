@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>لوحة التحكم — حبة بن</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%231c110b'/%3E%3Cellipse cx='32' cy='32' rx='14' ry='19' fill='%23c98a4b'/%3E%3Cpath d='M32 13c-5 7-5 31 0 38' stroke='%231c110b' stroke-width='4' fill='none'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+
+<!-- شاشة تسجيل الدخول -->
+<div class="login-screen" id="loginScreen" hidden>
+  <form class="login-card" id="loginForm">
+    <div class="login-logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="48" height="48"><circle cx="32" cy="32" r="30" fill="#c98a4b" opacity=".15"/><ellipse cx="32" cy="32" rx="14" ry="19" fill="#c98a4b"/><path d="M32 13c-5 7-5 31 0 38" stroke="#1c110b" stroke-width="4" fill="none"/></svg>
+    </div>
+    <h1>لوحة تحكم حبة بن</h1>
+    <p>أدخل كلمة المرور للاطلاع على الحجوزات</p>
+    <label for="adminPass" class="sr-only">كلمة المرور</label>
+    <input type="password" id="adminPass" autocomplete="current-password" placeholder="كلمة المرور" required>
+    <p class="login-error" id="loginError" role="alert" hidden></p>
+    <button type="submit" class="btn-main" id="loginBtn">دخول</button>
+  </form>
+</div>
+
+<!-- لوحة التحكم -->
+<div class="dashboard" id="dashboard" hidden>
+  <header class="dash-header">
+    <div class="dash-brand">
+      <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><ellipse cx="32" cy="32" rx="14" ry="19" fill="#c98a4b"/><path d="M32 13c-5 7-5 31 0 38" stroke="#1c110b" stroke-width="4" fill="none"/></svg>
+      <span>حبة بن — الحجوزات</span>
+    </div>
+    <div class="dash-actions">
+      <a href="/" class="link-site">عرض الموقع ↗</a>
+      <button type="button" class="btn-outline" id="logoutBtn">تسجيل الخروج</button>
+    </div>
+  </header>
+
+  <main class="dash-main">
+    <section class="stats" aria-label="إحصائيات">
+      <div class="stat-card"><strong id="statTotal">0</strong><span>إجمالي الحجوزات</span></div>
+      <div class="stat-card"><strong id="statNew">0</strong><span>بانتظار التأكيد</span></div>
+      <div class="stat-card"><strong id="statConfirmed">0</strong><span>مؤكدة</span></div>
+      <div class="stat-card"><strong id="statToday">0</strong><span>حجوزات اليوم</span></div>
+    </section>
+
+    <section class="list-section">
+      <div class="list-head">
+        <h2>الحجوزات</h2>
+        <div class="filters" role="group" aria-label="تصفية الحجوزات">
+          <button type="button" class="filter-btn active" data-filter="all">الكل</button>
+          <button type="button" class="filter-btn" data-filter="new">جديدة</button>
+          <button type="button" class="filter-btn" data-filter="confirmed">مؤكدة</button>
+          <button type="button" class="filter-btn" data-filter="cancelled">ملغاة</button>
+        </div>
+        <button type="button" class="btn-outline btn-refresh" id="refreshBtn">تحديث</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="bookings-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الاسم</th>
+              <th>الجوال</th>
+              <th>التاريخ</th>
+              <th>الوقت</th>
+              <th>الأشخاص</th>
+              <th>ملاحظات</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="bookingsBody"></tbody>
+        </table>
+        <p class="empty-msg" id="emptyMsg" hidden>لا توجد حجوزات مطابقة حتى الآن.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="/js/admin.js" defer></script>
+</body>
+</html>
