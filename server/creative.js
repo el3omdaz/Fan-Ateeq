@@ -1,4 +1,4 @@
-import {transfer,moveFolder} from './library-transfer.js';
+import {transfer,moveFolder,reorder} from './library-transfer.js';
 import {codeRoutes,validateCode,naming} from './codes.js';
 import {passwordHash,authorized,unlock,preview} from './share-protection.js';
 import crypto from 'node:crypto';
@@ -14,6 +14,7 @@ function localFile(url){const m=/^\/(media|uploads)\/([^/]+)$/.exec(url||''); if
 export function creativeRoutes(app,h){
  codeRoutes(app,h);
  app.get('/api/collections',(q,r)=>r.json(collections()));
+ app.post('/api/library-reorder',h((q,r)=>{save('collections',reorder(collections(),q.body));flushAll();r.json({ok:true});}));
  app.post('/api/library-transfer',h((q,r)=>{const next=transfer(collections(),q.body);save('collections',next);flushAll();r.json({ok:true});}));
  app.post('/api/library-move-folder',h((q,r)=>{const next=moveFolder(collections(),q.body.id,q.body.parentId??null);save('collections',next);flushAll();r.json({ok:true});}));
  app.post('/api/collections',h((q,r)=>{const name=String(q.body.name||'').trim().slice(0,100);if(!name)throw Error('اسم المكتبة مطلوب');const parentId=q.body.parentId||null;if(parentId&&!collections().some(x=>x.id===parentId))throw Error('المجلد الأب غير موجود');const c={id:uid('col_'),name,parentId,kind:['character','series','product','folder'].includes(q.body.kind)?q.body.kind:'folder',assetCode:q.body.assetCode?validateCode(q.body.assetCode):'',profile:{},assets:[]};save('collections',[...collections(),c]);flushAll();r.json(c);}));
