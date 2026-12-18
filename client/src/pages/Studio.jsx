@@ -107,7 +107,7 @@ export default function Studio({ category, preset }) {
 
   // معاينة المزوّد والتكلفة كلما تغيّرت الإعدادات
   useEffect(() => {
-    if (!fam || !mode || fam.provider === 'openrouter' || mode.provider === 'openrouter-tts') return setRoute(null);
+    if (!fam || !mode || (fam.provider === 'openrouter' && fam.id !== 'muse-video-2') || mode.provider === 'openrouter-tts') return setRoute(null);
     const t = setTimeout(() => {
       api.post('/api/route', { familyId: fam.id, modeId: mode.id, values, provider }).then(setRoute).catch(() => setRoute(null));
     }, 350);

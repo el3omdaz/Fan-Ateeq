@@ -237,6 +237,10 @@ const veoVariant = (i2v) => sel('variant', 'الإصدار', [
 ], '3.1-fast', { setOnly: true, required: true, help: i2v ? 'صورة النهاية والمراجع متاحة في 3.1 فقط' : undefined });
 
 const VIDEO = [
+  { id:'muse-video-2', name:'Muse Video 2', category:'video', provider:'openrouter', desc:'Meta · 720p · صوت متزامن · حتى 20 مرجع صورة', modes:[
+    {id:'t2v',label:'نص ← فيديو',model:'meta/muse-video-2',roles:['t2v'],price:'$0.08/ث',fields:[prompt(),sel('duration','المدة',secs(Array.from({length:27},(_,i)=>i+4)),5,{as:'duration'}),aspect(['16:9','9:16','1:1','4:3','3:4','21:9'],'16:9')]},
+    {id:'i2v',label:'صور مرجعية ← فيديو',model:'meta/muse-video-2',roles:['i2v'],price:'$0.08/ث',fields:[prompt(),images('images','الصور المرجعية',20,{required:true}),sel('duration','المدة',secs(Array.from({length:27},(_,i)=>i+4)),5,{as:'duration'}),aspect(['16:9','9:16','1:1','4:3','3:4','21:9'],'16:9')]}
+  ]},
   {
     id: 'kling',
     urlOnly: true,

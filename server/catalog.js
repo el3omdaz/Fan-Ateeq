@@ -1,3 +1,4 @@
+import { MUSE_MODEL, museBody, submitMuse } from './muse-video.js';
 // محرك الكتالوج: يحوّل قيم النماذج إلى طلبات kie.ai/PiAPI/OpenRouter ويختار النموذج المناسب لكل دور
 import { FAMILIES, ROLE_DEFAULTS } from './models.js';
 import { getSettings } from './store.js';
@@ -323,6 +324,13 @@ export async function runMode(fam, mode, rawValues, opts = {}) {
     meta: { category: fam.category, ...(opts.meta || {}) },
   };
 
+  if (mode.model === MUSE_MODEL) {
+    if (!getSettings().openrouterKey) throw new Error('مفتاح OpenRouter مطلوب');
+    const refs = await Promise.all((values.images || []).map(v => resolveRef(v, 'b64', fam.name)));
+    const body = museBody(values, refs);
+    const item = addItem({source:'openrouter',model:MUSE_MODEL,...common});
+    return submitMuse(item,body);
+  }
   if ((mode.provider || fam.provider) === 'openrouter') {
     const item = addItem({ source: 'openrouter', model: mode.model, status: 'processing', ...common });
     const images = await Promise.all((values.images || []).map((v) => resolveRef(v, 'b64', fam.name)));
@@ -361,6 +369,7 @@ export async function generate({ familyId, modeId, values, provider }) {
 // معاينة المزوّد الذي سيُختار لهذا الطلب وتكلفته على كل مزوّد
 export async function routePreview({ familyId, modeId, values, provider }) {
   const { fam, mode } = await findMode(familyId, modeId);
+  if (mode.model === MUSE_MODEL) { const ok=!!getSettings().openrouterKey; return {chosen:ok?'openrouter':null,reason:'Meta عبر OpenRouter',options:[{provider:'openrouter',name:'OpenRouter',ok,usd:Number(((Number(values?.duration)||5)*0.08).toFixed(2)),notes:[]}]}; }
   const r = chooseProvider(fam, mode, values || {}, { force: provider && provider !== 'auto' ? provider : undefined });
   if (!r) return { options: [] };
   return { chosen: r.chosen?.provider || null, reason: r.reason || '', options: r.options.map((o) => ({ provider: o.provider, name: providerName(o.provider), ok: o.ok, usd: o.usd == null ? null : Math.round(o.usd * 1000) / 1000, notes: o.notes })) };

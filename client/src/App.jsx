@@ -42,7 +42,13 @@ const NAV = [
 const STUDIO_PAGES = ['image', 'video', 'audio', 'lipsync', 'tools'];
 const PAGES = NAV.filter((n) => n.id).map((n) => n.id);
 
-export default function App() {
+export default function App({ onLogout }) {
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
+  async function logout() {
+    setLoggingOut(true); setLogoutError(false);
+    try { await onLogout(); } catch { setLogoutError(true); setLoggingOut(false); }
+  }
   const { settings, active, activateBrand } = useStore();
   const [page, setPage] = useState(() => (PAGES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'chat'));
   const [preset, setPreset] = useState(null);
@@ -145,6 +151,11 @@ export default function App() {
         )}
       </aside>
       <main className="main">
+        {onLogout && <header className="account-bar">
+          <span className="account-title">الفن العتيق</span>
+          {logoutError && <span role="alert">تعذر تسجيل الخروج، حاول مرة أخرى</span>}
+          <button type="button" className="btn sm account-logout" disabled={loggingOut} onClick={logout}>{loggingOut ? 'جارٍ تسجيل الخروج…' : 'تسجيل الخروج'}</button>
+        </header>}
         {sandbox && <div className="sandbox-banner">🧪 <b>وضع التجربة</b> — مزوّدون وهميون وبيانات معزولة: لا يُصرف أي رصيد، والنتائج صور وفيديوهات اختبارية وليست من نماذج حقيقية.</div>}
         {outdated && (
           <div className="update-banner">
