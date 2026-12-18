@@ -19,10 +19,11 @@ const queue=[];
 let running=0;
 function pump(){while(running<2&&queue.length){running++;const job=queue.shift();job().finally(()=>{running--;pump();});}}
 const watermark=new URL('./catalog-watermark.png',import.meta.url);
+const grid=new URL('./catalog-watermark-grid.png',import.meta.url);
 import {fileURLToPath} from 'node:url';
 function renderImage(file,tmp){return new Promise((resolve,reject)=>{
- const filter="[0:v]scale=640:640:force_original_aspect_ratio=decrease[base];[1:v]scale=160:-1[wm];[base][wm]overlay=x=(W-w)/2:y=H-h-4:eof_action=repeat[out]";
- const args=['-nostdin','-hide_banner','-loglevel','warning','-i',file,'-i',fileURLToPath(watermark),'-filter_complex_threads','1','-filter_complex',filter,'-map','[out]','-frames:v','1','-c:v','mjpeg','-q:v','5','-f','image2pipe','pipe:1'];
+ const filter="[0:v]scale=640:640:force_original_aspect_ratio=decrease[base];[1:v][base]scale2ref=w=main_w:h=main_h[wm][bg];[bg][wm]overlay=0:0:eof_action=repeat[out]";
+ const args=['-nostdin','-hide_banner','-loglevel','warning','-i',file,'-i',fileURLToPath(grid),'-filter_complex_threads','1','-filter_complex',filter,'-map','[out]','-frames:v','1','-c:v','mjpeg','-q:v','5','-f','image2pipe','pipe:1'];
  const child=spawn(ffmpegBinary(),args,{stdio:['ignore','pipe','pipe']});
  let stderr='',chunks=[],size=0;
  child.stdout.on('data',b=>{size+=b.length;if(size>8*1024*1024)child.kill('SIGKILL');else chunks.push(b);});
@@ -43,7 +44,7 @@ function render(file,type,tmp){if(type==='image')return renderImage(file,tmp);re
 });}
 export async function preview(file,type){
  if(!['image','video','audio'].includes(type))throw Error('unsupported');
- const st=fs.statSync(file),key=crypto.createHash('sha256').update(file+':'+st.mtimeMs+':'+st.size+':v3:'+type).digest('hex');
+ const st=fs.statSync(file),key=crypto.createHash('sha256').update(file+':'+st.mtimeMs+':'+st.size+':v4:'+type).digest('hex');
  const ext={image:'.jpg',video:'.mp4',audio:'.mp3'}[type],dest=path.join(dir,key+ext),tmp=path.join(dir,key+'.'+crypto.randomBytes(8).toString('hex')+'.tmp'+ext);
  if(fs.existsSync(dest)&&fs.statSync(dest).size>0)return dest;if(pending.has(key))return pending.get(key);
  if(queue.length>=100)throw Error('preview queue full');

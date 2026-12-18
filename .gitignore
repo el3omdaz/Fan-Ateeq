@@ -1,3 +1,16 @@
 node_modules
 dist
 data
+
+# Local tools and unrelated project leftovers
+/.claude/
+/.sowalif-inputs/
+/_backup/
+/Claude outputs/
+# Local credentials and runtime files
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
