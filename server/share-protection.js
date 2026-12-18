@@ -15,6 +15,7 @@ export function authorized(q,c){if(!c.password)return true;const t=(q.headers.co
 const attempts=new Map();
 export function unlock(q,r,c){const now=Date.now();for(const [k,v] of attempts)if(v.until<now)attempts.delete(k);const key=c.token;const a=attempts.get(key)||{n:0,until:now+600000};if(a.n>=10)return r.sendStatus(429);const p=q.body.password;if(c.password&&(typeof p!=='string'||p.length>256||!equal(passwordHash(p,c.password.salt).hash,c.password.hash))){a.n++;attempts.set(key,a);return r.sendStatus(401);}attempts.delete(key);const exp=Math.min(c.expires,now+43200000);r.cookie(cookie(c),exp+'.'+sign(c,exp),{httpOnly:true,secure:!!process.env.RAILWAY_ENVIRONMENT,sameSite:'strict',maxAge:exp-now,path:'/'});r.json({ok:true});}
 const pending=new Map();
+const failures=new Map();
 const queue=[];
 let running=0;
 function pump(){while(running<2&&queue.length){running++;const job=queue.shift();job().finally(()=>{running--;pump();});}}
@@ -22,8 +23,8 @@ const watermark=new URL('./catalog-watermark.png',import.meta.url);
 const grid=new URL('./catalog-watermark-grid.png',import.meta.url);
 import {fileURLToPath} from 'node:url';
 function renderImage(file,tmp){return new Promise((resolve,reject)=>{
- const filter="[0:v]scale=640:640:force_original_aspect_ratio=decrease[base];[1:v][base]scale2ref=w=main_w:h=main_h[wm][bg];[bg][wm]overlay=0:0:eof_action=repeat[out]";
- const args=['-nostdin','-hide_banner','-loglevel','warning','-i',file,'-i',fileURLToPath(grid),'-filter_complex_threads','1','-filter_complex',filter,'-map','[out]','-frames:v','1','-c:v','mjpeg','-q:v','5','-f','image2pipe','pipe:1'];
+ const filter="[0:v]scale=640:640:force_original_aspect_ratio=decrease,pad=640:640:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,setpts=PTS-STARTPTS[base];[1:v]format=rgba,setpts=PTS-STARTPTS[wm];[base][wm]overlay=0:0:shortest=1[out]";
+ const args=['-nostdin','-hide_banner','-loglevel','warning','-threads','1','-i',file,'-loop','1','-framerate','25','-i',fileURLToPath(grid),'-filter_complex_threads','1','-filter_complex',filter,'-map','[out]','-frames:v','1','-c:v','mjpeg','-threads','1','-q:v','5','-f','image2pipe','pipe:1'];
  const child=spawn(ffmpegBinary(),args,{stdio:['ignore','pipe','pipe']});
  let stderr='',chunks=[],size=0;
  child.stdout.on('data',b=>{size+=b.length;if(size>8*1024*1024)child.kill('SIGKILL');else chunks.push(b);});
@@ -44,10 +45,11 @@ function render(file,type,tmp){if(type==='image')return renderImage(file,tmp);re
 });}
 export async function preview(file,type){
  if(!['image','video','audio'].includes(type))throw Error('unsupported');
- const st=fs.statSync(file),key=crypto.createHash('sha256').update(file+':'+st.mtimeMs+':'+st.size+':v4:'+type).digest('hex');
+ const st=fs.statSync(file),key=crypto.createHash('sha256').update(file+':'+st.mtimeMs+':'+st.size+':v5:'+type).digest('hex');
  const ext={image:'.jpg',video:'.mp4',audio:'.mp3'}[type],dest=path.join(dir,key+ext),tmp=path.join(dir,key+'.'+crypto.randomBytes(8).toString('hex')+'.tmp'+ext);
  if(fs.existsSync(dest)&&fs.statSync(dest).size>0)return dest;if(pending.has(key))return pending.get(key);
+ const now=Date.now();for(const [k,v] of failures)if(v<=now)failures.delete(k);if(failures.has(key))throw Error('preview temporarily unavailable');
  if(queue.length>=100)throw Error('preview queue full');
- const task=new Promise((resolve,reject)=>{queue.push(async()=>{try{await render(file,type,tmp);fs.renameSync(tmp,dest);resolve(dest);}catch(e){reject(e);}finally{fs.rmSync(tmp,{force:true});}});});
+ const task=new Promise((resolve,reject)=>{queue.push(async()=>{try{await render(file,type,tmp);fs.renameSync(tmp,dest);resolve(dest);}catch(e){failures.set(key,Date.now()+60000);reject(e);}finally{try{fs.rmSync(tmp,{force:true});}catch(e){console.error('preview cleanup',e.message);}}});});
  pending.set(key,task);pump();try{return await task;}finally{pending.delete(key);}
 }
