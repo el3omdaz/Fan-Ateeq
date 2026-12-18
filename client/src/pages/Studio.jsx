@@ -3,7 +3,8 @@ import { api, publicUrlOf } from '../api.js';
 import { useStore } from '../store.jsx';
 import DynamicForm, { defaultsOf, missingRequired } from '../components/DynamicForm.jsx';
 import { Gallery } from '../components/ui.jsx';
-import RefDrop, { CapacityBadges, acceptsLocal, familyCapacity } from '../components/RefDrop.jsx';
+import LibrarySidebar from "../components/LibrarySidebar.jsx";
+import RefDrop, { CapacityBadges, acceptsLocal, familyCapacity, distribute } from '../components/RefDrop.jsx';
 
 const TITLES = {
   image: { t: 'توليد الصور', d: 'بوستات، منتجات، شخصيات، تعديل صور — من كل النماذج في مكان واحد.' },
@@ -116,6 +117,13 @@ export default function Studio({ category, preset }) {
   const shown = families.filter((f) => !q || `${f.name} ${f.desc}`.toLowerCase().includes(q.toLowerCase()));
   const recent = library.filter((i) => i.meta?.category === category).slice(0, 40);
 
+  const addRefs = (assets) => {
+    if (!mode) return;
+    const {next,overflow}=distribute(mode,values,assets.map(a=>({t:a.type,url:a.local||a.url})));
+    setValues(v=>({...v,...next}));
+    if(overflow) toast(`${overflow} مراجع لا تتسع لها حقول النموذج الحالي؛ اختر وضعاً مناسباً`,"err");
+    if(assets.length>overflow) toast("تمت إضافة المراجع دون تغيير البرومبت","ok");
+  };
   const enhance = async () => {
     if (!values.prompt?.trim()) return toast('اكتب فكرة أولاً', 'err');
     setEnhancing(true);
@@ -163,7 +171,8 @@ export default function Studio({ category, preset }) {
           <p>{title.d}</p>
         </div>
       </div>
-      <div className="studio">
+      <div className="studio with-quick-library">
+        <LibrarySidebar onPick={addRefs} disabled={!mode||busy}/>
         <div className="studio-form stack">
           <div className="card stack">
             <div className="row" style={{ justifyContent: 'space-between' }}>

@@ -39,7 +39,7 @@ export function CapacityBadges({ cap }) {
 
 // توزيع الملفات المرفوعة على حقول الوضع بالترتيب:
 // الأولى للحقل الأول، وإن وُجد حقل «صورة النهاية» يأخذ آخر صورة (1 بداية … N نهاية)
-function distribute(mode, values, files) {
+export function distribute(mode, values, files) {
   const next = {};
   const cur = (k) => (k in next ? next[k] : values[k]);
   const fields = (mode.fields || []).filter((f) => mediaOf(f) && !f.noAuto && visible(f, values));
